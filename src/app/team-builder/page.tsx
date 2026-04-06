@@ -848,6 +848,31 @@ export default function TeamBuilderPage() {
     defensiveResists[atkType] = resistCount;
   });
 
+  const speciesNameAliases = useMemo(() => {
+    const aliasPairs: Array<[string, string]> = [
+      ["Heat Rotom", "Rotom-Heat"],
+      ["Wash Rotom", "Rotom-Wash"],
+      ["Frost Rotom", "Rotom-Frost"],
+      ["Fan Rotom", "Rotom-Fan"],
+      ["Mow Rotom", "Rotom-Mow"],
+    ];
+    const displayToShowdown = new Map<string, string>(
+      aliasPairs.map(([display, showdown]) => [display.toLowerCase(), showdown])
+    );
+    const showdownToDisplay = new Map<string, string>(
+      aliasPairs.map(([display, showdown]) => [showdown.toLowerCase(), display])
+    );
+    return { displayToShowdown, showdownToDisplay };
+  }, []);
+
+  const toShowdownSpeciesName = (name: string): string => (
+    speciesNameAliases.displayToShowdown.get(name.toLowerCase()) ?? name
+  );
+
+  const fromShowdownSpeciesName = (name: string): string => (
+    speciesNameAliases.showdownToDisplay.get(name.toLowerCase()) ?? name
+  );
+
   // Import from Pokepaste format
   const importPokepaste = (text: string) => {
     trackEvent("import_pokepaste", "team_builder");
@@ -884,6 +909,7 @@ export default function TeamBuilderPage() {
         pokeName = megaPlain[1].trim();
         showdownMegaSuffix = "";
       }
+      pokeName = fromShowdownSpeciesName(pokeName);
       const pokemon = POKEMON_SEED.find(p => p.name.toLowerCase() === pokeName.toLowerCase());
       if (!pokemon) continue;
       let ability: string | undefined;
@@ -980,12 +1006,11 @@ export default function TeamBuilderPage() {
 
   // Export to Pokepaste format
   const exportPokepaste = () => {
-    const isMegaItem = (item: string) => item.endsWith("ite") || item.endsWith("ite X") || item.endsWith("ite Y") || item.endsWith("ite Z");
     return filledSlots
       .map((s) => {
         const p = s.pokemon!;
         // Use Showdown mega naming for mega Pokemon (e.g., Charizard-Mega-Y)
-        let exportName = p.name;
+        let exportName = toShowdownSpeciesName(p.name);
         if (s.isMega && p.hasMega) {
           const megaForms = p.forms?.filter(f => f.isMega) ?? [];
           if (megaForms.length > 1) {
@@ -2009,7 +2034,15 @@ export default function TeamBuilderPage() {
                 </button>
                 <button
                   onClick={() => {
-                    const blob = new Blob([JSON.stringify({ name: teamName, slots: slots.filter(s => s.pokemon) }, null, 2)], { type: "application/json" });
+                    const exportableSlots = slots
+                      .filter((s) => s.pokemon)
+                      .map((s) => ({
+                        ...s,
+                        pokemon: s.pokemon
+                          ? { ...s.pokemon, name: toShowdownSpeciesName(s.pokemon.name) }
+                          : s.pokemon,
+                      }));
+                    const blob = new Blob([JSON.stringify({ name: teamName, slots: exportableSlots }, null, 2)], { type: "application/json" });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
