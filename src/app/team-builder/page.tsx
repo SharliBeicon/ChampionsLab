@@ -848,6 +848,14 @@ export default function TeamBuilderPage() {
     defensiveResists[atkType] = resistCount;
   });
 
+<<<<<<< Updated upstream
+=======
+  const matchesPokemonName = (pokemon: ChampionsPokemon, name: string): boolean => {
+    const candidate = name.toLowerCase();
+    return pokemon.name.toLowerCase() === candidate || pokemon.showdownName?.toLowerCase() === candidate;
+  };
+
+>>>>>>> Stashed changes
   // Import from Pokepaste format
   const importPokepaste = (text: string) => {
     trackEvent("import_pokepaste", "team_builder");
@@ -884,7 +892,11 @@ export default function TeamBuilderPage() {
         pokeName = megaPlain[1].trim();
         showdownMegaSuffix = "";
       }
+<<<<<<< Updated upstream
       const pokemon = POKEMON_SEED.find(p => p.name.toLowerCase() === pokeName.toLowerCase());
+=======
+      const pokemon = POKEMON_SEED.find(p => matchesPokemonName(p, pokeName));
+>>>>>>> Stashed changes
       if (!pokemon) continue;
       let ability: string | undefined;
       let nature: string | undefined;
@@ -985,7 +997,11 @@ export default function TeamBuilderPage() {
       .map((s) => {
         const p = s.pokemon!;
         // Use Showdown mega naming for mega Pokemon (e.g., Charizard-Mega-Y)
+<<<<<<< Updated upstream
         let exportName = p.name;
+=======
+        let exportName = p.showdownName ?? p.name;
+>>>>>>> Stashed changes
         if (s.isMega && p.hasMega) {
           const megaForms = p.forms?.filter(f => f.isMega) ?? [];
           if (megaForms.length > 1) {
@@ -2009,7 +2025,19 @@ export default function TeamBuilderPage() {
                 </button>
                 <button
                   onClick={() => {
+<<<<<<< Updated upstream
                     const blob = new Blob([JSON.stringify({ name: teamName, slots: slots.filter(s => s.pokemon) }, null, 2)], { type: "application/json" });
+=======
+                    const exportableSlots = slots
+                      .filter((s) => s.pokemon)
+                      .map((s) => ({
+                        ...s,
+                        pokemon: s.pokemon
+                          ? { ...s.pokemon, name: s.pokemon.showdownName ?? s.pokemon.name }
+                          : s.pokemon,
+                      }));
+                    const blob = new Blob([JSON.stringify({ name: teamName, slots: exportableSlots }, null, 2)], { type: "application/json" });
+>>>>>>> Stashed changes
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
